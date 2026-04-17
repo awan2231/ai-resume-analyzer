@@ -1,0 +1,17 @@
+# Secret keys - never upload
+.env
+backend/.env
+
+# Python
+venv/
+__pycache__/
+*.pyc
+
+# Test files
+backend/test_parser.py
+backend/test_analyzer.py
+backend/test_models.py
+
+# Temp files
+*.pdf
+*.docx

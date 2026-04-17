@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0f0f1a;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+      h1 {
+    font-size: 2.5rem;
+    background: linear-gradient(90deg, #7c3aed, #3b82f6);
+
+    background-clip: text;              /* standard */
+    -webkit-background-clip: text;      /* for Chrome/Safari */
+
+    -webkit-text-fill-color: transparent;
+
+    margin-bottom: 10px;
+}
+
+        .subtitle {
+            color: #888;
+            margin-bottom: 40px;
+            font-size: 1rem;
+        }
+
+        .upload-box {
+            background: #1a1a2e;
+            border: 2px dashed #7c3aed;
+            border-radius: 16px;
+            padding: 50px;
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-box:hover { border-color: #3b82f6; background: #1e1e35; }
+
+        .upload-box input { display: none; }
+
+        .upload-icon { font-size: 3rem; margin-bottom: 15px; }
+
+        .upload-box p { color: #888; margin-top: 10px; font-size: 0.9rem; }
+
+        .file-name {
+            margin-top: 15px;
+            color: #7c3aed;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .analyze-btn {
+            margin-top: 25px;
+            padding: 14px 40px;
+            background: linear-gradient(90deg, #7c3aed, #3b82f6);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.3s;
+            display: none;
+        }
+
+        .analyze-btn:hover { opacity: 0.85; }
+
+        .loader {
+            margin-top: 30px;
+            display: none;
+            color: #7c3aed;
+            font-size: 1rem;
+        }
+
+        .results {
+            width: 100%;
+            max-width: 700px;
+            margin-top: 40px;
+            display: none;
+        }
+
+        .score-card {
+            background: linear-gradient(135deg, #7c3aed, #3b82f6);
+            border-radius: 16px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .score-card h2 { font-size: 1rem; opacity: 0.85; margin-bottom: 10px; }
+        .score-number { font-size: 5rem; font-weight: 800; }
+        .score-label { font-size: 0.9rem; opacity: 0.75; }
+
+        .card {
+            background: #1a1a2e;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 15px;
+        }
+
+        .card h3 {
+            font-size: 1rem;
+            color: #7c3aed;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card p { color: #ccc; line-height: 1.7; font-size: 0.95rem; }
+
+        .tag-list { display: flex; flex-wrap: wrap; gap: 10px; }
+
+        .tag {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .tag.green { background: #14532d; color: #4ade80; }
+        .tag.red { background: #450a0a; color: #f87171; }
+        .tag.blue { background: #1e3a5f; color: #60a5fa; }
+        .tag.yellow { background: #422006; color: #fbbf24; }
+    </style>
+</head>
+<body>
+
+    <h1>AI Resume Analyzer</h1>
+    <p class="subtitle">Upload your resume and get instant AI-powered feedback</p>
+
+    <div class="upload-box" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📄</div>
+        <h3>Click to upload your resume</h3>
+        <p>Supports PDF and DOCX</p>
+        <input type="file" id="fileInput" accept=".pdf,.docx" onchange="handleFile(event)">
+        <div class="file-name" id="fileName"></div>
+    </div>
+
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyzeResume()">
+        🔍 Analyze Resume
+    </button>
+
+    <div class="loader" id="loader">⏳ Analyzing your resume...</div>
+
+    <div class="results" id="results">
+        <div class="score-card">
+            <h2>ATS SCORE</h2>
+            <div class="score-number" id="atsScore">--</div>
+            <div class="score-label">out of 100</div>
+        </div>
+
+        <div class="card">
+            <h3>📋 Summary</h3>
+            <p id="summary"></p>
+        </div>
+
+        <div class="card">
+            <h3>💪 Strengths</h3>
+            <div class="tag-list" id="strengths"></div>
+        </div>
+
+        <div class="card">
+            <h3>⚠️ Weaknesses</h3>
+            <div class="tag-list" id="weaknesses"></div>
+        </div>
+
+        <div class="card">
+            <h3>🔑 Missing Keywords</h3>
+            <div class="tag-list" id="keywords"></div>
+        </div>
+
+        <div class="card">
+            <h3>💡 Suggestions</h3>
+            <div class="tag-list" id="suggestions"></div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+
+        function handleFile(event) {
+            selectedFile = event.target.files[0];
+            document.getElementById('fileName').textContent = selectedFile.name;
+            document.getElementById('analyzeBtn').style.display = 'inline-block';
+        }
+
+        async function analyzeResume() {
+            if (!selectedFile) return;
+
+            document.getElementById('loader').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('analyzeBtn').style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const response = await fetch('http://127.0.0.1:8000/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                displayResults(data);
+            } catch (error) {
+                alert('Error: Make sure the backend server is running!');
+            } finally {
+                document.getElementById('loader').style.display = 'none';
+            }
+        }
+
+        function displayResults(data) {
+            document.getElementById('atsScore').textContent = data.ats_score;
+            document.getElementById('summary').textContent = data.summary;
+
+            document.getElementById('strengths').innerHTML = data.strengths
+                .map(s => `<span class="tag green">${s}</span>`).join('');
+
+            document.getElementById('weaknesses').innerHTML = data.weaknesses
+                .map(w => `<span class="tag red">${w}</span>`).join('');
+
+            document.getElementById('keywords').innerHTML = data.missing_keywords
+                .map(k => `<span class="tag blue">${k}</span>`).join('');
+
+            document.getElementById('suggestions').innerHTML = data.suggestions
+                .map(s => `<span class="tag yellow">${s}</span>`).join('');
+
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('analyzeBtn').style.display = 'inline-block';
+        }
+    </script>
+
+</body>
+</html>
